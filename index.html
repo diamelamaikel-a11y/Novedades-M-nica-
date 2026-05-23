@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<title>Mónica Novedades · Tienda de Ropa</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<!-- Firebase v10 SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap');
+  :root{--primary:#D946A6;--primary-light:#FCE7F6;--primary-mid:#F0ABDF;--slate:#2D2D35;--slate-light:#8A8A96;--bg:#FBF7FC}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{font-family:'Inter',sans-serif;background:#F8F4FB;color:var(--slate);margin:0}
+  .font-serif{font-family:'Playfair Display',Georgia,serif}
+  .glass{background:rgba(255,255,255,0.85);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+  .btn-primary{background:linear-gradient(135deg,#D946A6 0%,#C026D3 100%);color:white;border:none;transition:all .2s ease;box-shadow:0 2px 12px rgba(217,70,166,.35)}
+  .btn-primary:active{transform:scale(.97)}
+  .btn-ghost{background:transparent;border:1.5px solid var(--primary-mid);color:var(--primary);transition:all .2s ease}
+  .btn-ghost:active{background:var(--primary-light);transform:scale(.97)}
+  .card{background:white;border-radius:16px;box-shadow:0 2px 20px rgba(74,74,82,.07);border:1px solid rgba(217,70,166,.12)}
+  .product-card{background:white;border-radius:14px;border:1px solid rgba(217,70,166,.15);transition:all .2s ease;overflow:hidden}
+  .product-card:active{transform:scale(.99)}
+  .tag{font-size:10px;letter-spacing:.08em;text-transform:uppercase;font-weight:600}
+  .input-field{border:1.5px solid #E8DDD5;border-radius:10px;padding:10px 14px;font-size:15px;outline:none;width:100%;background:#FDFCFB;color:var(--slate);transition:border-color .2s;font-family:'Inter',sans-serif}
+  .input-field:focus{border-color:var(--primary);background:white}
+  .tab-active{background:linear-gradient(135deg,#D946A6 0%,#C026D3 100%);color:white;box-shadow:0 2px 10px rgba(217,70,166,.3)}
+  .tab-inactive{background:white;color:var(--slate-light)}
+  .cart-item{background:var(--primary-light);border-radius:10px;border:1px solid rgba(217,70,166,.2)}
+  .stat-card{background:linear-gradient(135deg,#D946A6 0%,#C026D3 100%);border-radius:18px;color:white}
+  .stat-card-2{background:linear-gradient(135deg,#4A4A52 0%,#2D2D35 100%);border-radius:18px;color:white}
+  .badge-remera{background:#FEF3C7;color:#D97706}
+  .badge-pantalon{background:#DBEAFE;color:#2563EB}
+  .badge-vestido{background:#FCE7F6;color:#D946A6}
+  .badge-blusa{background:#F0FDF4;color:#16A34A}
+  .badge-pollera{background:#FEE2E2;color:#DC2626}
+  .badge-campera{background:#E0E7FF;color:#6366F1}
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);backdrop-filter:blur(4px);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+  .modal-sheet{background:white;border-radius:24px 24px 0 0;width:100%;max-width:480px;padding:24px 20px 40px;max-height:90vh;overflow-y:auto;animation:slideUp .3s ease}
+  @keyframes slideUp{from{transform:translateY(100%);opacity:0}to{transform:translateY(0);opacity:1}}
+  .handle{width:40px;height:4px;background:#E5E5E5;border-radius:2px;margin:0 auto 20px}
+  ::-webkit-scrollbar{width:0}
+  .notification{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#2D2D35;color:white;padding:12px 20px;border-radius:100px;font-size:13px;font-weight:500;z-index:100;white-space:nowrap;animation:fadeInDown .3s ease,fadeOut .3s ease 2.2s forwards;box-shadow:0 4px 20px rgba(0,0,0,.25)}
+  .notification.success{background:linear-gradient(135deg,#D946A6,#C026D3)}
+  .notification.error{background:#E05C5C}
+  .notification.info{background:#5B8DEF}
+  @keyframes fadeInDown{from{opacity:0;transform:translateX(-50%) translateY(-10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+  @keyframes fadeOut{from{opacity:1}to{opacity:0;pointer-events:none}}
+  .photo-placeholder{background:linear-gradient(135deg,#FCE7F6 0%,#F0ABDF 100%);display:flex;align-items:center;justify-content:center;font-size:28px}
+  .setup-screen{position:fixed;inset:0;background:#F8F4FB;z-index:200;display:flex;align-items:center;justify-content:center;padding:20px}
+  .auth-screen{position:fixed;inset:0;background:linear-gradient(135deg,#FCE7F6 0%,#F8F4FB 100%);z-index:300;display:flex;align-items:center;justify-content:center;padding:20px}
+  .sync-dot{width:8px;height:8px;border-radius:50%;background:#4CAF50;animation:pulse 2s infinite}
+  .sync-dot.offline{background:#FFA726}
+  .sync-dot.error{background:#E05C5C}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+  .loading-spinner{width:40px;height:40px;border:3px solid #F0ABDF;border-top-color:#D946A6;border-radius:50%;animation:spin .8s linear infinite;margin:0 auto}
+  @keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+//  🔥 CONFIGURACIÓN FIREBASE — PEGÁ TUS DATOS AQUÍ
+//  1. Creá un proyecto en https://console.firebase.google.com
+//  2. Agregá una aplicación web
+//  3. Copiá los valores y pegalos acá
+//  4. Habilitá Authentication > Email/Password
+//  5. Habilitá Firestore Database
+// ══════════════════════════════════════════════════════════
+const FIREBASE_CONFIG = {
+  apiKey:            "AIzaSyDSN-vKyBx9JeRK6gl9tjd80rIkuYRh4eg",
+  authDomain:        "monicanovedades-156a2.firebaseapp.com",
+  projectId:         "monicanovedades-156a2",
+  storageBucket:     "monicanovedades-156a2.firebasestorage.app",
+  messagingSenderId: "644026518141",
+  appId:             "1:644026518141:web:fe971de043ca3bd5643f14"
+};
+// ══════════════════════════════════════════════════════════
+
+// Detectar si ya tiene config real
+const CONFIG_DONE = !FIREBASE_CONFIG.apiKey.includes('PEGA_TU');
+
+let db = null;
+let auth = null;
+if (CONFIG_DONE) {
+  try {
+    firebase.initializeApp(FIREBASE_CONFIG);
+    db = firebase.firestore();
+    auth = firebase.auth();
+    // Habilitar persistencia offline
+    db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+  } catch(e) { console.warn('Firebase init error:', e); }
+}
+window.__db = db;
+window.__auth = auth;
+window.__configDone = CONFIG_DONE;
+</script>
+
+<script type="text/babel">
+const {useState, useEffect, useRef} = React;
+const fmt = n => new Intl.NumberFormat('es-PY').format(Math.round(n)) + ' Gs.';
+const today = () => new Date().toISOString().split('T')[0];
+
+const INITIAL_PRODUCTS = [
+  {id:'p1',cat:'Remera',name:'Remera Oversize Blanca',buyPrice:25000,sellPrice:60000,stock:12,size:'M',emoji:'👕'},
+  {id:'p2',cat:'Pantalón',name:'Jean Tiro Alto Negro',buyPrice:80000,sellPrice:180000,stock:8,size:'38',emoji:'👖'},
+  {id:'p3',cat:'Vestido',name:'Vestido Floreado Verano',buyPrice:60000,sellPrice:140000,stock:5,size:'S',emoji:'👗'},
+  {id:'p4',cat:'Blusa',name:'Blusa Satinada Rosa',buyPrice:35000,sellPrice:85000,stock:10,size:'M',emoji:'👚'},
+  {id:'p5',cat:'Pollera',name:'Pollera Midi Plisada',buyPrice:45000,sellPrice:110000,stock:6,size:'M',emoji:'🩱'},
+  {id:'p6',cat:'Campera',name:'Campera Jean Clásica',buyPrice:120000,sellPrice:280000,stock:4,size:'L',emoji:'🧥'},
+];
+
+const CATEGORY_BADGES = {
+  'Remera': 'badge-remera',
+  'Pantalón': 'badge-pantalon',
+  'Vestido': 'badge-vestido',
+  'Blusa': 'badge-blusa',
+  'Pollera': 'badge-pollera',
+  'Campera': 'badge-campera',
+};
+// Paleta para categorías personalizadas
+const BADGE_PALETTE = [
+  {bg:'#FEF3C7',color:'#D97706'},{bg:'#DBEAFE',color:'#2563EB'},
+  {bg:'#FCE7F6',color:'#D946A6'},{bg:'#F0FDF4',color:'#16A34A'},
+  {bg:'#FEE2E2',color:'#DC2626'},{bg:'#E0E7FF',color:'#6366F1'},
+  {bg:'#FFF7ED',color:'#EA580C'},{bg:'#F0FDFA',color:'#0D9488'},
+  {bg:'#FDF4FF',color:'#A21CAF'},{bg:'#F8FAFC',color:'#475569'},
+];
+const getCatStyle = (cat, customCats) => {
+  const fixed = CATEGORY_BADGES[cat];
+  if (fixed) return null; // usa className
+  const idx = customCats.indexOf(cat) % BADGE_PALETTE.length;
+  return BADGE_PALETTE[Math.max(0, idx)];
+};
+
+// ── Helpers ──
+const getLS = (k,d) => {try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}};
+const setLS = (k,v) => {try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+
+// ── Firebase helpers ──
+const fbSaveProduct = async (product) => {
+  if (!window.__db || !window.__auth?.currentUser) return;
+  const userId = window.__auth.currentUser.uid;
+  await window.__db.collection('users').doc(userId).collection('products').doc(product.id).set(product);
+};
+
+const fbDeleteProduct = async (id) => {
+  if (!window.__db || !window.__auth?.currentUser) return;
+  const userId = window.__auth.currentUser.uid;
+  await window.__db.collection('users').doc(userId).collection('products').doc(id).delete();
+};
+
+const fbSaveSale = async (sale) => {
+  if (!window.__db || !window.__auth?.currentUser) return;
+  const userId = window.__auth.currentUser.uid;
+  await window.__db.collection('users').doc(userId).collection('sales').doc(sale.id).set(sale);
+};
+
+// ── Helpers de roles ──
+const fbGetMyRole = async () => {
+  if (!window.__db || !window.__auth?.currentUser) return null;
+  const uid = window.__auth.currentUser.uid;
+  const doc = await window.__db.collection('roles').doc(uid).get();
+  if (doc.exists) return doc.data();
+  return null;
+};
+const fbSetRole = async (uid, data) => {
+  if (!window.__db) return;
+  await window.__db.collection('roles').doc(uid).set(data);
+};
+const fbGetEmpleados = (adminId, callback) => {
+  if (!window.__db) return () => {};
+  return window.__db.collection('roles')
+    .where('adminId', '==', adminId)
+    .where('role', '==', 'empleado')
+    .onSnapshot(snap => callback(snap.docs.map(d => ({uid: d.id, ...d.data()}))));
+};
+// Guardar/leer productos/ventas usando adminId (empleados comparten datos del admin)
+const getDataUserId = (roleData) => {
+  if (!roleData) return window.__auth?.currentUser?.uid;
+  return roleData.role === 'empleado' ? roleData.adminId : roleData.adminId;
+};
+
+// ── Helpers de categorías personalizadas ──
+const fbSaveCategories = async (userId, cats) => {
+  if (!window.__db) { setLS('monica_cats', cats); return; }
+  await window.__db.collection('users').doc(userId).collection('config').doc('categories').set({ list: cats });
+};
+
+// ── Pantalla de autenticación ──
+function AuthScreen({ onAuthSuccess }) {
+  const [isLogin, setIsLogin] = useState(true);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    
+    if (!email || !password) {
+      setError('Por favor completá todos los campos');
+      return;
+    }
+
+    if (!isLogin && password !== confirmPassword) {
+      setError('Las contraseñas no coinciden');
+      return;
+    }
+
+    if (password.length < 6) {
+      setError('La contraseña debe tener al menos 6 caracteres');
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      if (isLogin) {
+        await window.__auth.signInWithEmailAndPassword(email, password);
+      } else {
+        await window.__auth.createUserWithEmailAndPassword(email, password);
+      }
+      onAuthSuccess();
+    } catch (err) {
+      console.error('Auth error:', err);
+      if (err.code === 'auth/email-already-in-use') {
+        setError('Este email ya está registrado');
+      } else if (err.code === 'auth/invalid-email') {
+        setError('Email inválido');
+      } else if (err.code === 'auth/user-not-found') {
+        setError('Usuario no encontrado');
+      } else if (err.code === 'auth/wrong-password') {
+        setError('Contraseña incorrecta');
+      } else if (err.code === 'auth/weak-password') {
+        setError('La contraseña es muy débil');
+      } else {
+        setError('Error: ' + (err.message || 'Intenta de nuevo'));
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="auth-screen">
+      <div style={{maxWidth:'400px',width:'100%'}}>
+        <div className="text-center mb-8">
+          <div style={{fontSize:'64px',marginBottom:'12px'}}>👗</div>
+          <h1 className="font-serif text-4xl font-semibold" style={{color:'#D946A6'}}>Mónica Novedades</h1>
+          <p className="text-sm mt-2" style={{color:'#8A8A96'}}>Sistema de Gestión de Tienda</p>
+        </div>
+
+        <div className="card p-6">
+          <div className="flex gap-2 mb-6">
+            <button 
+              onClick={() => {setIsLogin(true); setError('');}} 
+              className={'flex-1 py-2.5 rounded-lg text-sm font-medium transition-all ' + (isLogin ? 'btn-primary' : 'btn-ghost')}
+            >
+              Iniciar Sesión
+            </button>
+            <button 
+              onClick={() => {setIsLogin(false); setError('');}} 
+              className={'flex-1 py-2.5 rounded-lg text-sm font-medium transition-all ' + (!isLogin ? 'btn-primary' : 'btn-ghost')}
+            >
+              Registrarse
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmit}>
+            <div className="mb-4">
+              <label className="block text-xs font-semibold mb-1.5" style={{color:'#4A4A52'}}>Email</label>
+              <input 
+                type="email" 
+                className="input-field" 
+                placeholder="tu@email.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                disabled={loading}
+              />
+            </div>
+
+            <div className="mb-4">
+              <label className="block text-xs font-semibold mb-1.5" style={{color:'#4A4A52'}}>Contraseña</label>
+              <input 
+                type="password" 
+                className="input-field" 
+                placeholder="••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                disabled={loading}
+              />
+            </div>
+
+            {!isLogin && (
+              <div className="mb-4">
+                <label className="block text-xs font-semibold mb-1.5" style={{color:'#4A4A52'}}>Confirmar Contraseña</label>
+                <input 
+                  type="password" 
+                  className="input-field" 
+                  placeholder="••••••"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  disabled={loading}
+                />
+              </div>
+            )}
+
+            {error && (
+              <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200">
+                <p className="text-xs text-red-600">{error}</p>
+              </div>
+            )}
+
+            <button 
+              type="submit" 
+              className="w-full py-3.5 rounded-xl btn-primary font-semibold"
+              disabled={loading}
+            >
+              {loading ? 'Cargando...' : (isLogin ? 'Entrar' : 'Crear Cuenta')}
+            </button>
+          </form>
+
+          <div className="mt-4 text-center">
+            <p className="text-xs" style={{color:'#8A8A96'}}>
+              {isLogin ? '¿No tenés cuenta?' : '¿Ya tenés cuenta?'}
+              {' '}
+              <button 
+                onClick={() => {setIsLogin(!isLogin); setError('');}} 
+                className="font-semibold"
+                style={{color:'#D946A6'}}
+              >
+                {isLogin ? 'Registrate' : 'Iniciá sesión'}
+              </button>
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-6 text-center">
+          <p className="text-xs" style={{color:'#8A8A96'}}>
+            🔒 Tus datos están protegidos con Firebase
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Pantalla de configuración ──
+function SetupScreen({ onContinue }) {
+  return (
+    <div className="setup-screen">
+      <div style={{maxWidth:'360px',width:'100%'}}>
+        <div className="text-center mb-8">
+          <div style={{fontSize:'48px',marginBottom:'12px'}}>🔥</div>
+          <h1 className="font-serif text-3xl font-semibold" style={{color:'#2D2D35'}}>Mónica Novedades</h1>
+          <p className="text-sm mt-1" style={{color:'#D946A6'}}>Sistema listo · Falta conectar Firebase</p>
+        </div>
+        <div className="card p-5">
+          <p className="text-sm font-semibold mb-3" style={{color:'#2D2D35'}}>⚡ Pasos para activar:</p>
+          <ol className="text-xs space-y-2 mb-4" style={{color:'#4A4A52',lineHeight:'1.6'}}>
+            <li><strong>1.</strong> Andá a <a href="https://console.firebase.google.com" target="_blank" className="underline" style={{color:'#D946A6'}}>console.firebase.google.com</a></li>
+            <li><strong>2.</strong> Creá un proyecto nuevo</li>
+            <li><strong>3.</strong> Agregá una aplicación web (ícono {'</>'}) y copiá la config</li>
+            <li><strong>4.</strong> Pegá los valores en este archivo (líneas 63-68)</li>
+            <li><strong>5.</strong> En Firebase Console, habilitá:
+              <ul className="ml-4 mt-1 space-y-1">
+                <li>• <strong>Authentication</strong> → Email/Password</li>
+                <li>• <strong>Firestore Database</strong> → Modo test</li>
+              </ul>
+            </li>
+            <li><strong>6.</strong> Guardá el archivo y recargá la página</li>
+          </ol>
+          <button onClick={onContinue} className="w-full py-3 rounded-xl btn-ghost text-sm font-medium">
+            Continuar sin Firebase (solo localStorage)
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Notification ──
+function Notification({msg, type='info'}) {
+  return <div className={`notification ${type}`}>{msg}</div>;
+}
+
+// ── Modal ProductModal ──
+function ProductModal({product, onSave, onClose, customCats, onSaveCategories}) {
+  const [form, setForm] = useState(product || {
+    cat: customCats?.[0] || 'Remera',
+    name: '',
+    buyPrice: '',
+    sellPrice: '',
+    stock: '',
+    size: 'M',
+    emoji: '👕'
+  });
+  const [newCatInput, setNewCatInput] = useState('');
+  const [showNewCat, setShowNewCat] = useState(false);
+
+  const updateField = (k,v) => setForm(f => ({...f, [k]:v}));
+  
+  const handleSave = () => {
+    if (!form.name || !form.buyPrice || !form.sellPrice) {
+      alert('Completá nombre y precios');
+      return;
+    }
+    onSave({
+      ...form,
+      buyPrice: parseFloat(form.buyPrice) || 0,
+      sellPrice: parseFloat(form.sellPrice) || 0,
+      stock: parseInt(form.stock) || 0
+    });
+  };
+
+  const handleAddCat = async () => {
+    const name = newCatInput.trim();
+    if (!name) return;
+    if (customCats.includes(name)) { setNewCatInput(''); setShowNewCat(false); updateField('cat', name); return; }
+    const updated = [...customCats, name];
+    await onSaveCategories(updated);
+    updateField('cat', name);
+    setNewCatInput('');
+    setShowNewCat(false);
+  };
+
+  const handleDeleteCat = async (cat) => {
+    const updated = customCats.filter(c => c !== cat);
+    await onSaveCategories(updated);
+    if (form.cat === cat) updateField('cat', updated[0] || '');
+  };
+
+  const categories = customCats || ['Remera','Pantalón','Vestido','Blusa','Pollera','Campera'];
+
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-sheet" onClick={e=>e.stopPropagation()}>
+        <div className="handle"/>
+        <h2 className="font-serif text-xl font-semibold mb-4" style={{color:'#2D2D35'}}>
+          {product ? 'Editar Producto' : 'Nuevo Producto'}
+        </h2>
+        
+        <div className="mb-3">
+          <div className="flex items-center justify-between mb-1.5">
+            <label className="text-xs font-semibold" style={{color:'#4A4A52'}}>Categoría</label>
+            <button onClick={()=>setShowNewCat(v=>!v)} className="text-xs font-semibold px-2 py-0.5 rounded-full" style={{color:'#D946A6',background:'#FCE7F6'}}>
+              {showNewCat ? '✕ Cancelar' : '＋ Nueva'}
+            </button>
+          </div>
+
+          {showNewCat ? (
+            <div className="flex gap-2">
+              <input className="input-field flex-1" placeholder="Ej: Zapatos, Carteras..." 
+                value={newCatInput} onChange={e=>setNewCatInput(e.target.value)}
+                onKeyDown={e=>e.key==='Enter'&&handleAddCat()} autoFocus/>
+              <button onClick={handleAddCat} className="px-4 py-2 rounded-xl btn-primary text-sm font-semibold">Agregar</button>
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {categories.map(c => (
+                <div key={c} className="flex items-center gap-1 rounded-full px-3 py-1.5 transition-all cursor-pointer"
+                  style={form.cat===c
+                    ? {background:'linear-gradient(135deg,#D946A6,#C026D3)',color:'white'}
+                    : {background:'#F8F4FB',color:'#4A4A52',border:'1px solid rgba(217,70,166,.2)'}}>
+                  <span className="text-sm font-medium" onClick={()=>updateField('cat',c)}>{c}</span>
+                  <button onClick={()=>handleDeleteCat(c)} className="ml-1 text-xs leading-none opacity-50 hover:opacity-100" style={{fontSize:'14px',lineHeight:'1'}}>×</button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="mb-3">
+          <label className="block text-xs font-semibold mb-1.5" style={{color:'#4A4A52'}}>Nombre del producto</label>
+          <input className="input-field" placeholder="Ej: Remera Oversize Negra" value={form.name} onChange={e=>updateField('name',e.target.value)}/>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 mb-3">
+          <div>
+            <label className="block text-xs font-semibold mb-1.5" style={{color:'#4A4A52'}}>Precio Compra (Gs.)</label>
+            <input type="number" className="input-field" placeholder="25000" value={form.buyPrice} onChange={e=>updateField('buyPrice',e.target.value)}/>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold mb-1.5" style={{color:'#4A4A52'}}>Precio Venta (Gs.)</label>
+            <input type="number" className="input-field" placeholder="60000" value={form.sellPrice} onChange={e=>updateField('sellPrice',e.target.value)}/>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 mb-4">
+          <div>
+            <label className="block text-xs font-semibold mb-1.5" style={{color:'#4A4A52'}}>Talle</label>
+            <input className="input-field" placeholder="M" value={form.size} onChange={e=>updateField('size',e.target.value)}/>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold mb-1.5" style={{color:'#4A4A52'}}>Stock inicial</label>
+            <input type="number" className="input-field" placeholder="10" value={form.stock} onChange={e=>updateField('stock',e.target.value)}/>
+          </div>
+        </div>
+
+        <div className="flex gap-2">
+          <button onClick={onClose} className="flex-1 py-3 rounded-xl btn-ghost">Cancelar</button>
+          <button onClick={handleSave} className="flex-1 py-3 rounded-xl btn-primary font-semibold">Guardar</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Modal ConfirmSaleModal ──
+function ConfirmSaleModal({cart, products, onConfirm, onClose}) {
+  const [paymentMethod, setPaymentMethod] = useState('Efectivo');
+  const total = cart.reduce((sum,item)=>{
+    const p = products.find(x=>x.id===item.id);
+    return sum + (p ? p.sellPrice * item.qty : 0);
+  }, 0);
+
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-sheet" onClick={e=>e.stopPropagation()}>
+        <div className="handle"/>
+        <h2 className="font-serif text-xl font-semibold mb-4" style={{color:'#2D2D35'}}>Confirmar Venta</h2>
+        
+        <div className="space-y-2 mb-4">
+          {cart.map(item => {
+            const p = products.find(x=>x.id===item.id);
+            if (!p) return null;
+            return (
+              <div key={item.id} className="flex items-center justify-between p-3 rounded-lg" style={{background:'#F8F4FB'}}>
+                <div className="flex items-center gap-2">
+                  <span className="text-2xl">{p.emoji}</span>
+                  <div>
+                    <p className="text-sm font-medium" style={{color:'#2D2D35'}}>{p.name}</p>
+                    <p className="text-xs" style={{color:'#8A8A96'}}>Talle {p.size} · x{item.qty}</p>
+                  </div>
+                </div>
+                <p className="text-sm font-bold" style={{color:'#D946A6'}}>{fmt(p.sellPrice * item.qty)}</p>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="mb-4">
+          <label className="block text-xs font-semibold mb-1.5" style={{color:'#4A4A52'}}>Método de pago</label>
+          <select className="input-field" value={paymentMethod} onChange={e=>setPaymentMethod(e.target.value)}>
+            <option>Efectivo</option>
+            <option>Tarjeta</option>
+            <option>Transferencia</option>
+          </select>
+        </div>
+
+        <div className="p-4 rounded-xl mb-4" style={{background:'linear-gradient(135deg,#D946A6,#C026D3)'}}>
+          <p className="text-xs text-white/80 mb-1">Total a cobrar</p>
+          <p className="text-2xl font-bold text-white">{fmt(total)}</p>
+        </div>
+
+        <div className="flex gap-2">
+          <button onClick={onClose} className="flex-1 py-3 rounded-xl btn-ghost">Cancelar</button>
+          <button onClick={()=>onConfirm(paymentMethod)} className="flex-1 py-3 rounded-xl btn-primary font-semibold">Confirmar Venta</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Modal HistoryModal ──
+function HistoryModal({sales, onClose}) {
+  const totalVentas = sales.reduce((sum,s)=>sum+s.total,0);
+  const totalGanancia = sales.reduce((sum,s)=>sum+s.profit,0);
+
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-sheet" onClick={e=>e.stopPropagation()}>
+        <div className="handle"/>
+        <h2 className="font-serif text-xl font-semibold mb-4" style={{color:'#2D2D35'}}>Historial de Ventas</h2>
+        
+        <div className="grid grid-cols-2 gap-3 mb-4">
+          <div className="stat-card p-4">
+            <p className="text-xs text-white/80 mb-1">Total Vendido</p>
+            <p className="text-lg font-bold">{fmt(totalVentas)}</p>
+          </div>
+          <div className="stat-card-2 p-4">
+            <p className="text-xs text-white/80 mb-1">Ganancia</p>
+            <p className="text-lg font-bold">{fmt(totalGanancia)}</p>
+          </div>
+        </div>
+
+        <div className="space-y-2 max-h-96 overflow-y-auto">
+          {sales.length === 0 && (
+            <div className="text-center py-8">
+              <p className="text-4xl mb-2">📊</p>
+              <p className="text-sm" style={{color:'#8A8A96'}}>No hay ventas registradas</p>
+            </div>
+          )}
+          {sales.slice().reverse().map(sale => (
+            <div key={sale.id} className="card p-3">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-medium" style={{color:'#8A8A96'}}>{sale.date} · {sale.payment}</span>
+                <span className="text-sm font-bold" style={{color:'#D946A6'}}>{fmt(sale.total)}</span>
+              </div>
+              <div className="text-xs" style={{color:'#4A4A52'}}>
+                {sale.items.map((item,i) => (
+                  <span key={i}>{item.name} x{item.qty}{i < sale.items.length-1 ? ', ' : ''}</span>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <button onClick={onClose} className="w-full py-3 rounded-xl btn-primary font-semibold mt-4">Cerrar</button>
+      </div>
+    </div>
+  );
+}
+
+// ── App Principal ──
+function App({ roleData }) {
+  const [products, setProducts] = useState([]);
+  const [sales, setSales] = useState([]);
+  const [cart, setCart] = useState([]);
+  const [tab, setTab] = useState('pos');
+  const [search, setSearch] = useState('');
+  const [filterCat, setFilterCat] = useState('Todos');
+  const [modal, setModal] = useState(null);
+  const [editTarget, setEditTarget] = useState(null);
+  const [notif, setNotif] = useState(null);
+  const [syncStatus, setSyncStatus] = useState('synced');
+  const [userEmail, setUserEmail] = useState('');
+  const DEFAULT_CATS = ['Remera','Pantalón','Vestido','Blusa','Pollera','Campera'];
+  const [customCats, setCustomCats] = useState(getLS('monica_cats', DEFAULT_CATS));
+
+  const isAdmin = !roleData || roleData.role === 'admin';
+  const isEmpleado = roleData?.role === 'empleado';
+  // El empleado lee/escribe los datos del admin
+  const dataUserId = roleData ? roleData.adminId : (window.__auth?.currentUser?.uid);
+
+  const showNotif = (msg, type='success') => {
+    setNotif({msg,type});
+    setTimeout(() => setNotif(null), 2500);
+  };
+
+  // ── Cargar datos iniciales ──
+  useEffect(() => {
+    if (window.__auth?.currentUser) {
+      setUserEmail(window.__auth.currentUser.email);
+    }
+
+    if (window.__db && window.__auth?.currentUser) {
+      const userId = dataUserId || window.__auth.currentUser.uid;
+      
+      // Cargar productos
+      const unsubProducts = window.__db
+        .collection('users').doc(userId).collection('products')
+        .onSnapshot(snap => {
+          if (snap.empty && isAdmin) {
+            // Primera vez (solo admin): inicializar con productos de ejemplo
+            INITIAL_PRODUCTS.forEach(p => fbSaveProduct(p));
+            setProducts(INITIAL_PRODUCTS);
+          } else {
+            const data = snap.docs.map(d => d.data());
+            setProducts(data);
+          }
+          setSyncStatus('synced');
+        }, err => {
+          console.error('Error loading products:', err);
+          setSyncStatus('error');
+        });
+
+      // Cargar ventas
+      const unsubSales = window.__db
+        .collection('users').doc(userId).collection('sales')
+        .onSnapshot(snap => {
+          const data = snap.docs.map(d => d.data());
+          setSales(data);
+        });
+
+      // Cargar categorías personalizadas
+      const unsubCats = window.__db
+        .collection('users').doc(userId).collection('config').doc('categories')
+        .onSnapshot(snap => {
+          if (snap.exists && snap.data().list) {
+            setCustomCats(snap.data().list);
+          }
+        });
+
+      return () => {
+        unsubProducts();
+        unsubSales();
+        unsubCats();
+      };
+    } else {
+      // Modo local (localStorage)
+      setProducts(getLS('monica_products', INITIAL_PRODUCTS));
+      setSales(getLS('monica_sales', []));
+    }
+  }, []);
+
+  // ── Guardar en localStorage cuando cambian datos (modo local) ──
+  useEffect(() => {
+    if (!window.__db) {
+      setLS('monica_products', products);
+      setLS('monica_sales', sales);
+    }
+  }, [products, sales]);
+
+  // ── Agregar al carrito ──
+  const addToCart = (product) => {
+    if (product.stock === 0) {
+      showNotif('Sin stock disponible', 'error');
+      return;
+    }
+    setCart(c => {
+      const existing = c.find(i => i.id === product.id);
+      if (existing) {
+        if (existing.qty >= product.stock) {
+          showNotif('Stock insuficiente', 'error');
+          return c;
+        }
+        return c.map(i => i.id === product.id ? {...i, qty: i.qty + 1} : i);
+      }
+      return [...c, {id: product.id, qty: 1}];
+    });
+    showNotif(`${product.name} agregado`, 'success');
+  };
+
+  // ── Confirmar venta ──
+  const confirmSale = (paymentMethod) => {
+    const saleItems = cart.map(item => {
+      const p = products.find(x => x.id === item.id);
+      return {
+        id: p.id,
+        name: p.name,
+        qty: item.qty,
+        price: p.sellPrice,
+        cost: p.buyPrice
+      };
+    });
+
+    const total = saleItems.reduce((sum, i) => sum + i.price * i.qty, 0);
+    const profit = saleItems.reduce((sum, i) => sum + (i.price - i.cost) * i.qty, 0);
+
+    const sale = {
+      id: 'sale_' + Date.now(),
+      date: today(),
+      items: saleItems,
+      total,
+      profit,
+      payment: paymentMethod
+    };
+
+    // Actualizar stock
+    const newProducts = products.map(p => {
+      const cartItem = cart.find(i => i.id === p.id);
+      if (cartItem) {
+        const updated = {...p, stock: p.stock - cartItem.qty};
+        fbSaveProduct(updated);
+        return updated;
+      }
+      return p;
+    });
+
+    setProducts(newProducts);
+    setSales(s => {
+      const newSales = [...s, sale];
+      fbSaveSale(sale);
+      return newSales;
+    });
+
+    setCart([]);
+    setModal(null);
+    showNotif('Venta confirmada 🎉', 'success');
+  };
+
+  // ── Guardar producto (nuevo o editado) ──
+  const saveProduct = (product) => {
+    if (!product.id) {
+      product.id = 'p_' + Date.now();
+      setProducts(p => {
+        const newProducts = [...p, product];
+        fbSaveProduct(product);
+        return newProducts;
+      });
+      showNotif('Producto agregado', 'success');
+    } else {
+      setProducts(p => {
+        const newProducts = p.map(x => x.id === product.id ? product : x);
+        fbSaveProduct(product);
+        return newProducts;
+      });
+      showNotif('Producto actualizado', 'success');
+    }
+    setModal(null);
+    setEditTarget(null);
+  };
+
+  // ── Ajustar stock ──
+  const adjustStock = (id, delta) => {
+    setProducts(p => p.map(x => {
+      if (x.id === id) {
+        const newStock = Math.max(0, x.stock + delta);
+        const updated = {...x, stock: newStock};
+        fbSaveProduct(updated);
+        return updated;
+      }
+      return x;
+    }));
+  };
+
+  // ── Cerrar sesión ──
+  const handleLogout = () => {
+    if (window.__auth) {
+      window.__auth.signOut();
+      window.location.reload();
+    }
+  };
+
+  // ── Filtros ──
+  const filteredPOS = products.filter(p => 
+    p.name.toLowerCase().includes(search.toLowerCase()) ||
+    p.cat.toLowerCase().includes(search.toLowerCase())
+  );
+
+  const filteredInv = products.filter(p => 
+    filterCat === 'Todos' || p.cat === filterCat
+  );
+
+  const cartTotal = cart.reduce((sum, item) => {
+    const p = products.find(x => x.id === item.id);
+    return sum + (p ? p.sellPrice * item.qty : 0);
+  }, 0);
+
+  const cartCount = cart.reduce((sum, item) => sum + item.qty, 0);
+
+  const totalInventoryValue = products.reduce((sum, p) => sum + (p.buyPrice * p.stock), 0);
+  const totalSales = sales.reduce((sum, s) => sum + s.total, 0);
+
+  return (
+    <div style={{maxWidth:'480px',margin:'0 auto',minHeight:'100vh',paddingBottom:cart.length>0?'180px':'80px'}}>
+      {notif && <Notification msg={notif.msg} type={notif.type}/>}
+
+      {/* Header */}
+      <div className="glass p-4 sticky top-0 z-30 border-b" style={{borderColor:'rgba(217,70,166,.1)'}}>
+        <div className="flex items-center justify-between mb-3">
+          <div>
+            <h1 className="font-serif text-2xl font-semibold" style={{color:'#D946A6'}}>Mónica Novedades</h1>
+            <p className="text-xs" style={{color:'#8A8A96'}}>
+              {userEmail && `👤 ${userEmail}`}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className={'sync-dot ' + syncStatus} title={syncStatus}/>
+            {window.__auth && (
+              <button onClick={handleLogout} className="text-xs px-3 py-1.5 rounded-lg btn-ghost">
+                Salir
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Stats */}
+        {isAdmin && (
+          <div className="grid grid-cols-2 gap-2">
+            <div className="stat-card p-3">
+              <p className="text-xs text-white/80">Inventario</p>
+              <p className="text-base font-bold">{fmt(totalInventoryValue)}</p>
+            </div>
+            <div className="stat-card-2 p-3">
+              <p className="text-xs text-white/80">Ventas</p>
+              <p className="text-base font-bold">{fmt(totalSales)}</p>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Content */}
+      <div className="p-4">
+        {/* Action buttons */}
+        {isAdmin && (
+          <div className="flex gap-2 mb-4">
+            <button onClick={()=>setModal('addProduct')} className="flex-1 py-3 rounded-xl btn-primary font-semibold text-sm">
+              ➕ Nuevo Producto
+            </button>
+            <button onClick={()=>setModal('history')} className="py-3 px-4 rounded-xl btn-ghost text-sm">
+              📊 Historial
+            </button>
+            <button onClick={()=>setModal('empleados')} className="py-3 px-3 rounded-xl btn-ghost text-sm" title="Empleados">
+              👥
+            </button>
+          </div>
+        )}
+        {isEmpleado && (
+          <div className="mb-4 flex items-center gap-2 px-3 py-2 rounded-xl" style={{background:'#FCE7F6',border:'1px solid rgba(217,70,166,.2)'}}>
+            <span style={{fontSize:'16px'}}>🛍️</span>
+            <p className="text-xs font-medium" style={{color:'#D946A6'}}>Modo Empleado — solo registro de ventas</p>
+          </div>
+        )}
+
+        {/* Tabs */}
+        <div className="flex gap-2 mb-4 p-1 rounded-2xl" style={{background:'white',boxShadow:'0 1px 10px rgba(0,0,0,.06)'}}>
+          {(isAdmin ? [['pos','🛍️ Punto de Venta'],['inventory','📦 Inventario']] : [['pos','🛍️ Punto de Venta']]).map(([k,label])=>(
+            <button key={k} onClick={()=>setTab(k)} className={'flex-1 py-3 rounded-xl text-sm font-medium transition-all '+(tab===k?'tab-active':'tab-inactive')}>{label}</button>
+          ))}
+        </div>
+
+        {/* POS */}
+        {tab==='pos'&&(
+          <>
+            <div className="relative mb-4">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-300" style={{fontSize:'18px'}}>🔍</span>
+              <input className="input-field" style={{paddingLeft:'38px'}} placeholder="Buscar producto..." value={search} onChange={e=>setSearch(e.target.value)}/>
+            </div>
+            <div className="grid grid-cols-2 gap-3 mb-4">
+              {filteredPOS.map(p=>(
+                <button key={p.id} onClick={()=>addToCart(p)} className={'product-card text-left p-0 w-full '+(p.stock===0?'opacity-50':'')}>
+                  <div className="photo-placeholder h-24 w-full">{p.emoji}</div>
+                  <div className="p-3">
+                    <span className={'tag px-2 py-0.5 rounded-full ' + (CATEGORY_BADGES[p.cat] || 'badge-remera')}>
+                      {p.cat}{p.size && p.size !== '—' ? ` · ${p.size}` : ''}
+                    </span>
+                    <p className="text-sm font-semibold mt-1 leading-tight" style={{color:'#2D2D35'}}>{p.name}</p>
+                    <div className="flex items-center justify-between mt-1.5">
+                      <p className="text-sm font-bold" style={{color:'#D946A6'}}>{fmt(p.sellPrice)}</p>
+                      <span className={'text-xs px-2 py-0.5 rounded-full font-medium '+(p.stock<=2?'bg-red-50 text-red-400':'bg-green-50 text-green-500')}>
+                        {p.stock===0?'Agotado':`${p.stock} uds`}
+                      </span>
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
+            {filteredPOS.length===0&&<div className="text-center py-12"><p className="text-4xl mb-2">🔍</p><p className="text-gray-400">No se encontraron productos</p></div>}
+          </>
+        )}
+
+        {/* Inventory */}
+        {tab==='inventory'&&(
+          <>
+            <div className="flex gap-2 mb-4 overflow-x-auto" style={{scrollbarWidth:'none'}}>
+              {['Todos',...customCats].map(c=>(
+                <button key={c} onClick={()=>setFilterCat(c)} className={'px-4 py-2 rounded-full text-sm font-medium transition-all whitespace-nowrap '+(filterCat===c?'btn-primary':'bg-white text-gray-400 border border-gray-100')}>{c}</button>
+              ))}
+            </div>
+            <div className="space-y-3">
+              {filteredInv.map(p=>(
+                <div key={p.id} className="card p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="photo-placeholder w-14 h-14 rounded-xl flex-shrink-0" style={{fontSize:'24px'}}>{p.emoji}</div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-start justify-between">
+                        <div>
+                          <span className={'tag px-2 py-0.5 rounded-full text-xs ' + (CATEGORY_BADGES[p.cat] || 'badge-remera')}>{p.cat}</span>
+                          <p className="text-sm font-semibold mt-1 leading-tight" style={{color:'#2D2D35',maxWidth:'140px',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{p.name}</p>
+                          {p.size && p.size !== '—' && <p className="text-xs text-gray-400">Talle {p.size}</p>}
+                        </div>
+                        {isAdmin && <button onClick={()=>{setEditTarget(p);setModal('editProduct')}} className="text-gray-300 p-1 -mt-1" style={{fontSize:'18px'}}>✏️</button>}
+                      </div>
+                      <div className="flex items-center justify-between mt-2">
+                        <div>
+                          {isAdmin && <p className="text-xs text-gray-400">Compra: {fmt(p.buyPrice)}</p>}
+                          <p className="text-sm font-bold" style={{color:'#D946A6'}}>{fmt(p.sellPrice)}</p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button onClick={()=>adjustStock(p.id,-1)} className="w-9 h-9 rounded-xl flex items-center justify-center text-lg font-light btn-ghost">−</button>
+                          <span className={'w-8 text-center text-sm font-bold '+(p.stock===0?'text-red-400':p.stock<=2?'text-amber-500':'text-gray-700')}>{p.stock}</span>
+                          <button onClick={()=>adjustStock(p.id,+1)} className="w-9 h-9 rounded-xl flex items-center justify-center text-lg font-light btn-primary">+</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Cart floating bar */}
+      {cart.length>0&&(
+        <div className="fixed bottom-0 left-0 right-0 z-40 pb-4">
+          <div className="max-w-lg mx-auto px-4">
+            <div className="card p-3">
+              <div className="space-y-2 mb-3 max-h-36 overflow-y-auto">
+                {cart.map(item=>{
+                  const p=products.find(x=>x.id===item.id);
+                  if(!p)return null;
+                  return(
+                    <div key={item.id} className="cart-item flex items-center justify-between px-3 py-2">
+                      <div className="flex items-center gap-2">
+                        <span>{p.emoji}</span>
+                        <div>
+                          <p className="text-xs font-medium" style={{color:'#2D2D35'}}>{p.name}</p>
+                          <p className="text-xs text-gray-400">x{item.qty} · {fmt(p.sellPrice*item.qty)}</p>
+                        </div>
+                      </div>
+                      <button onClick={()=>setCart(c=>c.filter(i=>i.id!==item.id))} className="text-gray-300 text-xl leading-none pl-2">×</button>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="flex-1">
+                  <p className="text-xs text-gray-400">{cartCount} artículo{cartCount!==1?'s':''}</p>
+                  <p className="text-base font-bold" style={{color:'#2D2D35'}}>{fmt(cartTotal)}</p>
+                </div>
+                <button onClick={()=>setCart([])} className="py-3 px-4 rounded-xl btn-ghost text-sm">Limpiar</button>
+                <button onClick={()=>setModal('confirmSale')} className="py-3 px-5 rounded-xl btn-primary font-semibold text-sm">Confirmar ✓</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modals */}
+      {(modal==='addProduct'||modal==='editProduct')&&isAdmin&&<ProductModal product={editTarget} onSave={saveProduct} onClose={()=>{setModal(null);setEditTarget(null)}} customCats={customCats} onSaveCategories={async(cats)=>{setCustomCats(cats);setLS('monica_cats',cats);const uid=dataUserId||window.__auth?.currentUser?.uid;if(uid)await fbSaveCategories(uid,cats);}}/>}
+      {modal==='confirmSale'&&<ConfirmSaleModal cart={cart} products={products} onConfirm={confirmSale} onClose={()=>setModal(null)}/>}
+      {modal==='history'&&isAdmin&&<HistoryModal sales={sales} onClose={()=>setModal(null)}/>}
+      {modal==='empleados'&&isAdmin&&<EmpleadosModal adminId={roleData?.adminId||window.__auth?.currentUser?.uid} adminEmail={userEmail} onClose={()=>setModal(null)}/>}
+    </div>
+  );
+}
+
+// ── Modal Empleados (solo admin) ──
+function EmpleadosModal({ adminId, adminEmail, onClose }) {
+  const [empleados, setEmpleados] = useState([]);
+  const [newEmail, setNewEmail] = useState('');
+  const [newPass, setNewPass] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+
+  useEffect(() => {
+    const unsub = fbGetEmpleados(adminId, setEmpleados);
+    return () => unsub && unsub();
+  }, [adminId]);
+
+  const crearEmpleado = async () => {
+    setError(''); setSuccess('');
+    if (!newEmail || !newPass) { setError('Completá email y contraseña'); return; }
+    if (newPass.length < 6) { setError('La contraseña debe tener al menos 6 caracteres'); return; }
+    setLoading(true);
+    try {
+      // Crear usuario secundario — necesitamos una instancia temporal de Auth
+      const secondApp = firebase.initializeApp(firebase.app().options, 'tempApp_' + Date.now());
+      const secondAuth = secondApp.auth();
+      const cred = await secondAuth.createUserWithEmailAndPassword(newEmail, newPass);
+      const empUid = cred.user.uid;
+      await secondAuth.signOut();
+      await secondApp.delete();
+      // Guardar rol del empleado
+      await fbSetRole(empUid, { role: 'empleado', adminId, adminEmail, email: newEmail });
+      setNewEmail(''); setNewPass('');
+      setSuccess('Empleado creado correctamente ✓');
+    } catch(e) {
+      if (e.code === 'auth/email-already-in-use') setError('Ese email ya está en uso');
+      else if (e.code === 'auth/invalid-email') setError('Email inválido');
+      else setError('Error: ' + e.message);
+    } finally { setLoading(false); }
+  };
+
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-sheet" onClick={e=>e.stopPropagation()}>
+        <div className="handle"/>
+        <h2 className="font-serif text-xl font-semibold mb-1" style={{color:'#2D2D35'}}>👥 Empleados</h2>
+        <p className="text-xs mb-4" style={{color:'#8A8A96'}}>Los empleados solo pueden registrar ventas</p>
+
+        {/* Lista de empleados */}
+        {empleados.length > 0 && (
+          <div className="mb-4 space-y-2">
+            {empleados.map(emp => (
+              <div key={emp.uid} className="flex items-center gap-3 p-3 rounded-xl" style={{background:'#F8F4FB',border:'1px solid rgba(217,70,166,.15)'}}>
+                <div className="w-9 h-9 rounded-full flex items-center justify-center text-lg" style={{background:'linear-gradient(135deg,#D946A6,#C026D3)'}}>👤</div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium truncate" style={{color:'#2D2D35'}}>{emp.email}</p>
+                  <p className="text-xs" style={{color:'#D946A6'}}>Empleado</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        {empleados.length === 0 && (
+          <div className="text-center py-4 mb-3">
+            <p className="text-3xl mb-1">👥</p>
+            <p className="text-xs" style={{color:'#8A8A96'}}>No hay empleados aún</p>
+          </div>
+        )}
+
+        {/* Crear nuevo empleado */}
+        <div className="p-4 rounded-xl mb-4" style={{background:'#F8F4FB',border:'1px solid rgba(217,70,166,.15)'}}>
+          <p className="text-xs font-semibold mb-3" style={{color:'#4A4A52'}}>➕ Crear nuevo empleado</p>
+          <div className="mb-2">
+            <input className="input-field" type="email" placeholder="email@ejemplo.com"
+              value={newEmail} onChange={e=>setNewEmail(e.target.value)} disabled={loading}/>
+          </div>
+          <div className="mb-3">
+            <input className="input-field" type="password" placeholder="Contraseña (mín. 6 caracteres)"
+              value={newPass} onChange={e=>setNewPass(e.target.value)} disabled={loading}/>
+          </div>
+          {error && <p className="text-xs text-red-500 mb-2">{error}</p>}
+          {success && <p className="text-xs mb-2" style={{color:'#16A34A'}}>{success}</p>}
+          <button onClick={crearEmpleado} disabled={loading}
+            className="w-full py-3 rounded-xl btn-primary font-semibold text-sm">
+            {loading ? 'Creando...' : 'Crear Empleado'}
+          </button>
+        </div>
+
+        <button onClick={onClose} className="w-full py-3 rounded-xl btn-ghost text-sm font-medium">Cerrar</button>
+      </div>
+    </div>
+  );
+}
+
+// ── Root Component ──
+function Root() {
+  const [user, setUser] = useState(null);
+  const [roleData, setRoleData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [bypass, setBypass] = useState(false);
+
+  useEffect(() => {
+    if (window.__auth) {
+      const unsubscribe = window.__auth.onAuthStateChanged(async (firebaseUser) => {
+        setUser(firebaseUser);
+        if (firebaseUser && window.__db) {
+          // Detectar o crear rol
+          let role = await fbGetMyRole();
+          if (!role) {
+            // Primer usuario = admin
+            role = { role: 'admin', adminId: firebaseUser.uid, email: firebaseUser.email };
+            await fbSetRole(firebaseUser.uid, role);
+          }
+          setRoleData(role);
+        } else {
+          setRoleData(null);
+        }
+        setLoading(false);
+      });
+      return () => unsubscribe();
+    } else {
+      setLoading(false);
+    }
+  }, []);
+
+  if (loading) {
+    return (
+      <div style={{display:'flex',alignItems:'center',justifyContent:'center',minHeight:'100vh'}}>
+        <div className="loading-spinner"></div>
+      </div>
+    );
+  }
+
+  if (!window.__configDone && !bypass) {
+    return <SetupScreen onContinue={() => setBypass(true)} />;
+  }
+
+  if (window.__configDone && !user) {
+    return <AuthScreen onAuthSuccess={() => {}} />;
+  }
+
+  return <App roleData={roleData} />;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<Root/>);
+</script>
+</body>
+</html>
